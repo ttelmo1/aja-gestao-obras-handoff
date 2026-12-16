@@ -5,7 +5,8 @@ Andamento do desenvolvimento. Atualizar ao concluir cada etapa.
 - **Contrato:** R$ 10.000,00 / 140h (R$70/h), 4 parcelas.
 - **Orçado por módulo:** 143h (folga negativa de 3h — ver
   [`escopo-e-orcamento.md`](escopo-e-orcamento.md)).
-- **Última atualização:** 22/09/2026 — bug relatado pela Fernanda: o **prazo
+- **Última atualização:** 15/12/2026 — operador em toda obra, com troca e
+  histórico. Item 18 da etapa 13. Antes disso, em 22/09/2026, bug relatado pela Fernanda: o **prazo
   adicional da rerratificação aprovada passou a prorrogar a obra**, com o
   término do contrato intocado e um "Término vigente" derivado ao lado. Item 14
   da etapa 13. Antes disso, em 21/09/2026, outros dois pedidos dela no período
@@ -1625,6 +1626,16 @@ Pedidos da Fernanda ao lançar as obras reais na homologação.
     A lista ganhou a coluna **Observação**, nos dois blocos (pendentes e
     rascunhos). É o campo "Observações da medição" do formulário: editar
     continua sendo na medição. Observação em branco aparece como "—".
+
+18. ✅ **Pedidos de 15/12/2026.** Da Fernanda, sobre o operador da obra:
+    - o bloco **Operador aparece em toda obra**, com qualquer farol; no cartão
+      do painel, obra verde mostra o operador só quando há um;
+    - o operador **pode ser trocado**: outra pessoa assume no lugar de quem está
+      com a obra, sem esperar que ela libere;
+    - **só Gestor e Administrador assumem** (`obra:editar`), sempre em nome
+      próprio. Substitui as escolhas 1 e 2 de 09/09 registradas acima;
+    - a aba Resumo mostra o **histórico de operadores**, montado a partir da
+      auditoria. Sem migration, e as passagens antigas também aparecem.
 
 ## Etapa 14 — Empacotamento e instalação on-premise ⬜
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { Farol } from "@/generated/prisma/enums";
+import { pode } from "@/modules/auth/permissoes";
 import {
-  exigeOperador,
-  podeAssumir,
+  operadorMudou,
+  passagensDeOperador,
   podeLiberar,
   situacaoDoOperador,
   type AtribuicaoOperador,
@@ -35,18 +35,6 @@ const liberadaPor = (id: string, nome: string): AtribuicaoOperador => ({
   operadorAssumidoEm: null,
   operadorLiberadoEm: new Date("2026-09-07T12:00:00Z"),
   operadorObservacao: "Aguardando foto.",
-});
-
-describe("visibilidade do operador", () => {
-  it("aparece em atenção e em crítico", () => {
-    assert.equal(exigeOperador(Farol.AMARELO), true);
-    assert.equal(exigeOperador(Farol.VERMELHO), true);
-  });
-
-  it("não aparece em obra verde nem em obra não avaliada", () => {
-    assert.equal(exigeOperador(Farol.VERDE), false);
-    assert.equal(exigeOperador(Farol.CINZA), false);
-  });
 });
 
 describe("situação do operador", () => {
@@ -80,26 +68,85 @@ describe("situação do operador", () => {
   });
 });
 
-describe("quem pode assumir e liberar", () => {
-  it("qualquer um assume obra livre", () => {
-    assert.equal(podeAssumir(situacaoDoOperador(livre), livre, OUTRO), true);
+describe("operador mudou desde que a tela abriu", () => {
+  it("obra livre ou liberada, vista como livre, pode ser assumida", () => {
+    assert.equal(operadorMudou(livre, null), false);
+    assert.equal(operadorMudou(liberadaPor(EU, "Ana"), null), false);
   });
 
-  it("obra liberada volta a ser de quem quiser, não só de quem mexeu", () => {
-    const a = liberadaPor(EU, "Ana");
-    assert.equal(podeAssumir(situacaoDoOperador(a), a, OUTRO), true);
+  it("quem viu o operador atual pode assumir no lugar dele", () => {
+    assert.equal(operadorMudou(assumidaPor(OUTRO, "Bruno"), OUTRO), false);
   });
 
-  it("não se toma a obra de quem está com ela", () => {
-    const a = assumidaPor(OUTRO, "Bruno");
-    assert.equal(podeAssumir(situacaoDoOperador(a), a, EU), false);
+  it("alguém assumiu ou liberou no meio do caminho: acusa", () => {
+    assert.equal(operadorMudou(assumidaPor(OUTRO, "Bruno"), null), true);
+    assert.equal(operadorMudou(liberadaPor(OUTRO, "Bruno"), OUTRO), true);
+  });
+});
+
+describe("quem assume é Gestor ou Administrador", () => {
+  it("a permissão obra:editar cobre só os dois perfis", () => {
+    assert.equal(pode("ADMINISTRADOR", "obra", "editar"), true);
+    assert.equal(pode("GESTOR", "obra", "editar"), true);
+    assert.equal(pode("OPERACIONAL", "obra", "editar"), false);
+    assert.equal(pode("VISUALIZADOR", "obra", "editar"), false);
+  });
+});
+
+describe("histórico de operadores", () => {
+  const dia = (d: number) => new Date(Date.UTC(2026, 9, d, 12));
+  const assumiu = (id: string, nome: string, d: number) => ({
+    usuarioId: id,
+    usuarioNome: nome,
+    criadoEm: dia(d),
+    dadosDepois: { operador: nome, operadorObservacao: null },
+  });
+  const liberou = (id: string, nome: string, d: number) => ({
+    usuarioId: id,
+    usuarioNome: nome,
+    criadoEm: dia(d),
+    dadosDepois: { operadorObservacao: null },
   });
 
-  it("quem assumiu reescreve a própria observação", () => {
-    const a = assumidaPor(EU, "Ana");
-    assert.equal(podeAssumir(situacaoDoOperador(a), a, EU), true);
+  it("a troca fecha a passagem anterior e abre a nova, a mais recente antes", () => {
+    assert.deepEqual(
+      passagensDeOperador([assumiu(EU, "Ana", 1), assumiu(OUTRO, "Bruno", 5)]),
+      [
+        { nome: "Bruno", de: dia(5), ate: null },
+        { nome: "Ana", de: dia(1), ate: dia(5) },
+      ],
+    );
   });
 
+  it("reescrever a observação não abre outra passagem", () => {
+    assert.deepEqual(
+      passagensDeOperador([assumiu(EU, "Ana", 1), assumiu(EU, "Ana", 2)]),
+      [{ nome: "Ana", de: dia(1), ate: null }],
+    );
+  });
+
+  it("liberar e reassumir são duas passagens da mesma pessoa", () => {
+    assert.deepEqual(
+      passagensDeOperador([
+        assumiu(EU, "Ana", 1),
+        liberou(EU, "Ana", 3),
+        assumiu(EU, "Ana", 8),
+      ]),
+      [
+        { nome: "Ana", de: dia(8), ate: null },
+        { nome: "Ana", de: dia(1), ate: dia(3) },
+      ],
+    );
+  });
+
+  it("ignora as outras alterações da obra", () => {
+    const edicao = { ...assumiu(EU, "Ana", 1), dadosDepois: { objeto: "X" } };
+    const semDados = { ...edicao, dadosDepois: null };
+    assert.deepEqual(passagensDeOperador([edicao, semDados]), []);
+  });
+});
+
+describe("quem pode liberar", () => {
   it("só quem assumiu libera", () => {
     assert.equal(podeLiberar(assumidaPor(EU, "Ana"), EU), true);
     assert.equal(podeLiberar(assumidaPor(OUTRO, "Bruno"), EU), false);

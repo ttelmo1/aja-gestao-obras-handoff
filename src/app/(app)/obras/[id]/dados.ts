@@ -42,6 +42,23 @@ export const carregarObra = cache(async (id: string) => {
   });
 });
 
+/**
+ * Alterações da obra na auditoria, em ordem cronológica. Quem separa as de
+ * operador das demais é `passagensDeOperador`.
+ */
+export async function carregarEventosDeOperador(obraId: string) {
+  return prisma.auditoria.findMany({
+    where: { obraId, entidade: "Obra", acao: "ATUALIZAR" },
+    orderBy: { criadoEm: "asc" },
+    select: {
+      usuarioId: true,
+      usuarioNome: true,
+      criadoEm: true,
+      dadosDepois: true,
+    },
+  });
+}
+
 export type ObraCarregada = NonNullable<Awaited<ReturnType<typeof carregarObra>>>;
 
 /** Datas do banco viram `yyyy-mm-dd` para os campos `<input type="date">`. */

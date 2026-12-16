@@ -8,22 +8,20 @@ import { origemDaRequisicao } from "@/lib/sessao";
 import { AcaoAuditoria, registrar } from "@/modules/auditoria/registrar";
 import {
   MAX_OBSERVACAO_OPERADOR,
-  podeAssumir,
+  operadorMudou,
   podeLiberar,
   situacaoDoOperador,
 } from "@/modules/obras/operador";
 
-export type EstadoOperador = { erro?: string; sucesso?: string } | undefined;
+export type EstadoOperador =
+  | { erro?: string; sucesso?: string; /** Quando respondeu, em ms. */ em: number }
+  | undefined;
 
 /**
  * Assumir e liberar a obra (requisitos.md 1.2).
  *
- * A permissão exigida é `obra:ver`, não `obra:editar`, de propósito: quem
- * assume é o operacional, que por matriz só lê a obra — e assumir não altera
- * dado nenhum do contrato, só diz quem está cuidando dele agora. Amarrar isso
- * a `editar` deixaria justamente as três pessoas a quem o campo serve de fora.
- * A matriz linha a linha ainda é ponto aberto com o cliente (ponto #3), então
- * esta escolha está registrada lá para ser confirmada.
+ * A permissão exigida é `obra:editar`, ou seja, Gestor e Administrador — regra
+ * dada pela Fernanda em 15/12/2026. Antes bastava `obra:ver`.
  */
 async function carregar(obraId: string) {
   return prisma.obra.findUnique({
@@ -56,25 +54,32 @@ export async function assumirObra(
   _estado: EstadoOperador,
   formData: FormData,
 ): Promise<EstadoOperador> {
-  const permissao = await autorizar("obra", "ver");
-  if (!permissao.ok) return { erro: permissao.erro };
+  const permissao = await autorizar("obra", "editar");
+  if (!permissao.ok) return { em: Date.now(), erro: permissao.erro };
 
   const obraId = String(formData.get("obraId") ?? "");
   const observacao = String(formData.get("operadorObservacao") ?? "").trim();
   if (observacao.length > MAX_OBSERVACAO_OPERADOR) {
     return {
+      em: Date.now(),
       erro: `A observação passa de ${MAX_OBSERVACAO_OPERADOR} caracteres — é a justificativa de uma linha, não o relatório.`,
     };
   }
 
   const obra = await carregar(obraId);
-  if (!obra) return { erro: "Obra não encontrada." };
+  if (!obra) return { em: Date.now(), erro: "Obra não encontrada." };
 
   const atribuicao = atribuicaoDe(obra);
   const situacao = situacaoDoOperador(atribuicao);
-  if (!podeAssumir(situacao, atribuicao, permissao.usuario.id)) {
+  const operadorVisto = String(formData.get("operadorVisto") ?? "") || null;
+  if (operadorMudou(atribuicao, operadorVisto)) {
+    // Atualiza a tela junto com o aviso, para a pessoa decidir com o dado novo.
+    revalidatePath(`/obras/${obraId}`);
     return {
-      erro: `${situacao.nome} assumiu esta obra. Peça para liberar antes de assumir — duas pessoas na mesma obra sem combinar é retrabalho.`,
+      em: Date.now(),
+      erro: situacao.assumida
+        ? `${situacao.nome} assumiu esta obra depois que você abriu a tela. Confira antes de continuar.`
+        : "O operador liberou esta obra depois que você abriu a tela. Confira antes de continuar.",
     };
   }
 
@@ -103,7 +108,9 @@ export async function assumirObra(
         obraId,
         descricao: jaEra
           ? `${permissao.usuario.nome} atualizou a observação da obra do contrato ${obra.numeroContrato}.`
-          : `${permissao.usuario.nome} assumiu a obra do contrato ${obra.numeroContrato} como operador.`,
+          : `${permissao.usuario.nome} assumiu a obra do contrato ${obra.numeroContrato} como operador${
+              situacao.assumida ? `, no lugar de ${situacao.nome}` : ""
+            }.`,
         dadosAntes: {
           operador: situacao.nome,
           operadorObservacao: obra.operadorObservacao,
@@ -119,22 +126,22 @@ export async function assumirObra(
 
   revalidatePath("/obras");
   revalidatePath(`/obras/${obraId}`);
-  return { sucesso: jaEra ? "Observação atualizada." : "Obra assumida." };
+  return { em: Date.now(), sucesso: jaEra ? "Observação atualizada." : "Obra assumida." };
 }
 
 export async function liberarObra(
   _estado: EstadoOperador,
   formData: FormData,
 ): Promise<EstadoOperador> {
-  const permissao = await autorizar("obra", "ver");
-  if (!permissao.ok) return { erro: permissao.erro };
+  const permissao = await autorizar("obra", "editar");
+  if (!permissao.ok) return { em: Date.now(), erro: permissao.erro };
 
   const obraId = String(formData.get("obraId") ?? "");
   const obra = await carregar(obraId);
-  if (!obra) return { erro: "Obra não encontrada." };
+  if (!obra) return { em: Date.now(), erro: "Obra não encontrada." };
 
   if (!podeLiberar(atribuicaoDe(obra), permissao.usuario.id)) {
-    return { erro: "Só quem assumiu a obra pode liberá-la." };
+    return { em: Date.now(), erro: "Só quem assumiu a obra pode liberá-la." };
   }
 
   const { ip } = await origemDaRequisicao();
@@ -166,5 +173,5 @@ export async function liberarObra(
 
   revalidatePath("/obras");
   revalidatePath(`/obras/${obraId}`);
-  return { sucesso: "Obra liberada. Seu nome fica registrado como último operador." };
+  return { em: Date.now(), sucesso: "Obra liberada. Seu nome fica registrado como último operador." };
 }

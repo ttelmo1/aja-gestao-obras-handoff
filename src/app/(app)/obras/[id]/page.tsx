@@ -7,10 +7,14 @@ import { formatarData } from "@/lib/date-br";
 import { exigirPermissao } from "@/lib/guarda";
 import { formatarBRL, formatarPercentual } from "@/lib/money";
 import { ROTULOS_ESFERA } from "@/modules/cadastros/rotulos";
-import { exigeOperador, situacaoDoOperador } from "@/modules/obras/operador";
+import { pode } from "@/modules/auth/permissoes";
+import {
+  passagensDeOperador,
+  situacaoDoOperador,
+} from "@/modules/obras/operador";
 import { resumoDaObra } from "@/modules/obras/resumo";
 
-import { carregarObra } from "./dados";
+import { carregarEventosDeOperador, carregarObra } from "./dados";
 import { BlocoOperador } from "./operador";
 
 export const metadata = { title: "Resumo da obra" };
@@ -50,6 +54,8 @@ export default async function ResumoObraPage({
     operadorLiberadoEm: obra.operadorLiberadoEm,
     operadorObservacao: obra.operadorObservacao,
   });
+
+  const passagens = passagensDeOperador(await carregarEventosDeOperador(obra.id));
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,17 +116,17 @@ export default async function ResumoObraPage({
         </div>
       </Card>
 
-      {/* Só em atenção ou crítico: obra em dia não tem o que atribuir
-          (requisitos.md 1.2). */}
-      {exigeOperador(farol) && (
-        <Card titulo="Operador">
-          <BlocoOperador
-            obraId={obra.id}
-            situacao={operador}
-            souEu={obra.operadorId === usuario.id}
-          />
-        </Card>
-      )}
+      {/* Em toda obra, com qualquer farol (requisitos.md 1.2). */}
+      <Card titulo="Operador">
+        <BlocoOperador
+          obraId={obra.id}
+          situacao={operador}
+          operadorId={operador.assumida ? obra.operadorId : null}
+          souEu={obra.operadorId === usuario.id}
+          podeEditar={pode(usuario.perfil, "obra", "editar")}
+          passagens={passagens}
+        />
+      </Card>
 
       <Card titulo="Informações gerais">
         <Dados colunas={3}>

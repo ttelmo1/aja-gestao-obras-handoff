@@ -95,9 +95,9 @@ export function CartaoObra({ obra }: { obra: ObraNoPainel }) {
       )}
 
       <Dados>
-        {/* Operador só em atenção ou crítico: obra em dia não tem o que
-            atribuir, e o rótulo vazio em quinze cartões verdes é ruído. */}
-        {alerta && (
+        {/* Em obra em dia, só quando alguém está com ela: o rótulo vazio em
+            quinze cartões verdes é ruído. */}
+        {(alerta || operador.assumida) && (
           <Dado rotulo={operador.assumida ? "Operador" : "Último operador"}>
             {operador.nome ?? "a assumir"}
           </Dado>

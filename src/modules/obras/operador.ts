@@ -1,5 +1,3 @@
-import type { Farol } from "@/generated/prisma/enums";
-
 /**
  * Operador da obra — atribuição momentânea (requisitos.md 1.2).
  *
@@ -15,16 +13,14 @@ import type { Farol } from "@/generated/prisma/enums";
  * 1. **Ao liberar, o nome permanece.** "Pode estar lá como último responsável
  *    que modificou." O campo é registro de quem cuidou por último, não fila de
  *    tarefas — some da lista de pendências, não do histórico.
- * 2. **Só aparece em atenção ou crítico. Em verde, nada.** Obra em dia não tem
- *    o que atribuir, e mostrar um rótulo vazio em 15 cartões verdes é ruído.
+ * 2. **Aparece em toda obra, com qualquer farol.** Até 15/12/2026 só aparecia em
+ *    atenção ou crítico; a Fernanda pediu a opção em todas as obras.
+ *
+ * Quem assume é sempre o próprio usuário, e só Gestor e Administrador — a
+ * permissão é `obra:editar`, conferida na action (15/12/2026).
  *
  * Ver docs/raw/apresentacao-diretoria.md e etapas-e-status.md (etapa 13).
  */
-
-/** Farol em que a atribuição faz sentido — atenção e crítico. */
-export function exigeOperador(farol: Farol): boolean {
-  return farol === "AMARELO" || farol === "VERMELHO";
-}
 
 export type AtribuicaoOperador = {
   operadorId: string | null;
@@ -70,16 +66,17 @@ export function situacaoDoOperador(a: AtribuicaoOperador): SituacaoOperador {
 }
 
 /**
- * Quem pode assumir: qualquer um, desde que a obra esteja livre. Quem já
- * assumiu pode reescrever a própria observação; tomar de outro, não — se duas
- * pessoas mexem na mesma obra, quem está lá libera primeiro.
+ * A obra mudou de mãos desde que a tela foi aberta?
+ *
+ * Assumir no lugar de outro é permitido, mas nunca sem saber: se o operador
+ * que a pessoa viu não é mais o atual, a action recusa e pede para conferir.
  */
-export function podeAssumir(
-  s: SituacaoOperador,
+export function operadorMudou(
   atribuicao: AtribuicaoOperador,
-  usuarioId: string,
+  operadorVistoId: string | null,
 ): boolean {
-  return !s.assumida || atribuicao.operadorId === usuarioId;
+  const atual = atribuicao.operadorAssumidoEm ? atribuicao.operadorId : null;
+  return atual !== operadorVistoId;
 }
 
 /** Liberar é do próprio operador. */
@@ -92,3 +89,56 @@ export function podeLiberar(
 
 /** Limite da observação — é justificativa de uma linha, não relatório. */
 export const MAX_OBSERVACAO_OPERADOR = 280;
+
+/** Evento da auditoria, com o mínimo que a lista de operadores precisa. */
+export type EventoDeOperador = {
+  usuarioId: string | null;
+  usuarioNome: string;
+  criadoEm: Date;
+  dadosDepois: unknown;
+};
+
+export type PassagemDeOperador = {
+  nome: string;
+  de: Date;
+  /** Nulo enquanto a pessoa ainda está com a obra. */
+  ate: Date | null;
+};
+
+/**
+ * Quem já foi operador da obra, do mais recente para o mais antigo.
+ *
+ * Sai da trilha de auditoria, que grava toda atribuição desde 09/09/2026 — por
+ * isso não há tabela própria, e as passagens antigas também aparecem. Os
+ * eventos se distinguem pelos campos gravados: assumir (ou reescrever a
+ * observação) grava `operador`; liberar grava só `operadorObservacao`.
+ *
+ * Recebe os eventos em ordem cronológica; os que não são de operador são
+ * ignorados.
+ */
+export function passagensDeOperador(
+  eventos: EventoDeOperador[],
+): PassagemDeOperador[] {
+  const passagens: PassagemDeOperador[] = [];
+  let aberta: { usuarioId: string | null; passagem: PassagemDeOperador } | null =
+    null;
+
+  for (const e of eventos) {
+    const dados = e.dadosDepois;
+    if (!dados || typeof dados !== "object" || !("operadorObservacao" in dados)) {
+      continue;
+    }
+    const assumiu = "operador" in dados;
+    // Mesma pessoa, ainda com a obra: só reescreveu a observação.
+    if (assumiu && aberta?.usuarioId === e.usuarioId) continue;
+
+    if (aberta) aberta.passagem.ate = e.criadoEm;
+    aberta = null;
+    if (assumiu) {
+      const passagem = { nome: e.usuarioNome, de: e.criadoEm, ate: null };
+      passagens.push(passagem);
+      aberta = { usuarioId: e.usuarioId, passagem };
+    }
+  }
+  return passagens.reverse();
+}

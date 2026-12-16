@@ -55,8 +55,8 @@ contratuais.
   (DWG, RVT) **não entram no sistema** — decidido pelo dono da empresa em 09/09/2026:
   projeto continua no compartilhamento de rede. A trava de formato não é provisória.
 - **Avanço físico não existe no sistema** (09/09/2026): só financeiro. A obra não tem
-  responsável fixo — tem **operador**, que se atribui na aba resumo enquanto a obra
-  está em atenção ou crítico.
+  responsável fixo — tem **operador**: Gestor ou Administrador assume em nome próprio
+  na aba resumo, em qualquer farol, inclusive no lugar de outro (15/12/2026).
 - Exportação de relatórios: XLS e PDF.
 - Stack fixada: Next.js + Prisma + PostgreSQL — não trocar de framework/ORM/banco no meio
   do projeto sem alinhar antes.

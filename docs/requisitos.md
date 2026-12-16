@@ -30,8 +30,8 @@
   15 a 20 contratos para três pessoas no setor: quem estiver disponível trata, e
   às vezes duas pessoas tratam a mesma obra. O "responsável técnico" do cadastro
   do contrato passa a ser **operador**, atribuído pelo próprio usuário na aba
-  resumo, apenas enquanto a obra estiver em atenção ou crítico — e o nome fica
-  registrado como o último que mexeu. Qualquer regra que amarre uma pessoa a um
+  resumo, em **toda obra, com qualquer farol** (**[AJUSTADO 15/12]**; antes, só
+  em atenção ou crítico) — e o nome fica registrado como o último que mexeu. Qualquer regra que amarre uma pessoa a um
   contrato está errada.
   - O operador é um **usuário do sistema** (quem assume é quem está logado). É
     o único vínculo de pessoa com a obra: desde 21/09 não há mais cadastro de
@@ -39,8 +39,10 @@
     medição.
   - A atribuição carrega **observação em texto livre** (a justificativa do
     atraso), que é apagada ao liberar; o nome, não.
-  - **Ninguém toma a obra de quem está com ela**: é preciso liberar antes. Ponto
-    #21 de [`pontos-para-reuniao.md`](pontos-para-reuniao.md), a confirmar.
+  - **[AJUSTADO 15/12] Só Gestor e Administrador assumem**, e podem assumir **no
+    lugar de quem está com a obra**, sem esperar que a pessoa libere.
+  - **[15/12] A aba resumo mostra o histórico de operadores**: quem entrou, de
+    quando até quando.
 - **[AJUSTADO 09/09] Código da obra fica**, no cadastro e no cartão do painel: o
   cliente padroniza nomenclatura de obra na rede e quer o mesmo código nos dois
   lugares — é a chave que liga a obra no sistema à pasta dela na rede.
@@ -172,9 +174,8 @@ apresentado ao órgão público.
   entram.**
 - Detalhamento fino das permissões por perfil de usuário (o que cada perfil vê/edita).
   Os quatro perfis ficam; falta a matriz linha a linha e a decisão de deixar
-  **só o administrador apagar** qualquer registro. Uma linha já foi decidida no
-  código e precisa de confirmação: **assumir uma obra exige apenas permissão de
-  ver**, para que o perfil operacional consiga fazê-lo.
+  **só o administrador apagar** qualquer registro. Uma linha foi respondida em
+  15/12: **só Gestor e Administrador assumem obra**.
 - ~~**Quais são os documentos padrão** da lista de conferência (item 1.6)~~ —
   **respondida em 21/09**: a lista veio com dezessete itens e está no ar. Falta
   só saber se ela **varia por contratante** — hoje é igual para todos, com

@@ -48,7 +48,7 @@ Ordenados por custo de mudar, do mais caro para o mais barato.
 | 18 | Documentos padrão da lista de conferência — lista recebida em 21/09 | 🟡 | Baixo |
 | 19 | Cards de totais no topo do painel: ficam ou saem | 🔴 | Baixo |
 | 20 | Empresa ou operador no cartão da obra | 🟡 | Baixo |
-| 21 | Dois operadores na mesma obra: quem manda | 🟡 | Baixo |
+| 21 | Dois operadores na mesma obra — troca direta, por Gestor ou Administrador | 🟢 | ~~Baixo~~ — resolvido |
 | 22 | Filtro do painel: responsável virou operador | 🟡 | Baixo |
 | 24 | Pagamento pendente: o prazo, e o que conta como pendente | 🟡 | Baixo |
 | 25 | Prazo adicional da rerratificação prorroga a obra | 🟢 | ~~Baixo~~ — resolvido |
@@ -237,16 +237,10 @@ Ninguém edita ou apaga a auditoria — nem o administrador.
 > virar administrador, operacional virar gestor) — ajuste de rótulo, oferecido
 > e não pedido.
 
-**Uma linha da matriz já foi decidida no código, e precisa de confirmação:
-assumir uma obra exige `obra:ver`, não `obra:editar`.** O perfil Operacional só
-lê obra na matriz atual; se a atribuição de operador exigisse permissão de
-editar, justamente as três pessoas para quem o campo existe ficariam de fora
-dele. O argumento é que assumir não altera nenhum dado do contrato — só registra
-quem está cuidando dele agora. Está comentado em
+**Uma linha da matriz foi respondida em 15/12/2026: só Gestor e Administrador
+assumem obra** (Fernanda, por WhatsApp). A permissão exigida é `obra:editar`;
+antes bastava `obra:ver`, e Operacional e Visualizador também conseguiam. Está em
 `src/app/(app)/obras/[id]/operador-acoes.ts`.
-
-**Perguntar:** o operacional pode assumir obra? Se a resposta for não, quem
-assume — e o que sobra para o operacional fazer com uma obra em atenção?
 
 **Perguntar:** quatro perfis bastam? Quem na empresa cai em cada um? Existe
 alguém que deva ver só as obras em que é responsável?
@@ -1008,6 +1002,9 @@ branco continua servindo.
 **Custo de mudar:** baixo — é conteúdo de cartão.
 **Onde:** `src/app/(app)/obras/cartao.tsx` e o painel.
 
+**Atualização de 15/12/2026:** em obra verde o cartão mostra o operador quando
+alguém está com ela; sem operador, continua sem rótulo.
+
 **Já implementado (09/09/2026):** o cartão mostra o operador **só em atenção ou
 crítico** — em obra verde não aparece nada, porque não há o que atribuir e o
 rótulo vazio em quinze cartões verdes é ruído. O espaço veio da barra de avanço
@@ -1018,34 +1015,22 @@ Diego pediu para sair.
 
 ---
 
-## 21. Dois operadores na mesma obra: quem manda 🟡
+## 21. Dois operadores na mesma obra: quem manda 🟢
 
-Nasceu da implementação da atribuição momentânea (ponto #20), de uma frase que
-ficou sem desdobramento na reunião: com três pessoas para 15–20 contratos,
-*"quem tiver, dependendo da urgência"* mexe — **e às vezes duas na mesma obra**.
-O cliente disse que isso acontece, mas não disse o que o sistema deve fazer
-quando acontece.
+**Respondido em 15/12/2026 pela Fernanda:** é preciso poder **alterar** o
+operador. Gestor ou Administrador assume no lugar de quem está com a obra, sem
+esperar que a pessoa libere. Cada um assume só em nome próprio; ninguém escolhe
+outra pessoa.
 
-**Assumimos** que **ninguém toma a obra de quem está com ela**: se outro
-operador já assumiu, o botão recusa e pede para a pessoa liberar primeiro. Quem
-assumiu pode reescrever a própria observação quantas vezes quiser. A escolha é
-pelo caminho que força o combinado entre as duas pessoas, em vez do que troca o
-nome em silêncio e faz as duas descobrirem depois.
+A regra anterior, assumida por nós, exigia que o operador liberasse antes. O
+risco registrado aqui aconteceu: obras ficaram presas a quem não as liberou. O
+texto também dizia que o administrador destravava editando a obra, mas essa
+opção nunca existiu.
 
-**O risco da escolha oposta:** se qualquer um puder assumir por cima, o campo
-deixa de responder "quem está cuidando disto" — que é a pergunta que ele existe
-para responder — e passa a mostrar apenas quem clicou por último.
+A troca não é silenciosa: a aba Resumo mostra o histórico de operadores, e o
+sistema recusa a troca se o operador mudou depois que a tela foi aberta.
 
-**O risco desta escolha:** operador que sai de férias sem liberar deixa a obra
-travada para os outros. Hoje só o administrador consegue destravar, editando a
-obra. Se isso incomodar na prática, a saída barata é um botão de liberar
-disponível ao administrador.
-
-**Perguntar:** quando duas pessoas pegam a mesma obra, elas se falam antes? Faz
-sentido o sistema exigir que a primeira libere, ou é atrito desnecessário?
-
-**Custo de mudar:** baixo — são as funções `podeAssumir` e `podeLiberar` em
-`src/modules/obras/operador.ts`, com teste.
+**Onde:** `src/modules/obras/operador.ts`, com teste.
 
 ---
 
